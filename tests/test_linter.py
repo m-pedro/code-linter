@@ -152,3 +152,64 @@ def process(list):
 """
     codes = [d.code for d in lint_source(code)]
     assert codes.count("L010") == 2
+
+
+def test_fix_removes_unused_imports_and_rewrites_none():
+    from linter.fixer import fix_source, format_diff
+
+    code = (
+        "import os\n"
+        "import sys, math\n"
+        "from pathlib import Path, PurePath\n\n"
+        "def check(x):\n"
+        "    if x == None:\n"
+        "        return math.sqrt(4)\n"
+        "    if x != None:\n"
+        "        return Path('.')\n"
+        "    return None\n"
+    )
+    fixed, count = fix_source(code)
+    assert count == 5
+    assert "import os" not in fixed
+    assert "import math\n" in fixed
+    assert "from pathlib import Path\n" in fixed
+    assert "if x is None:" in fixed
+    assert "if x is not None:" in fixed
+
+    diff_text = format_diff(code, fixed, "sample.py")
+    assert "--- a/sample.py" in diff_text
+    assert "-    if x == None:" in diff_text
+    assert "+    if x is None:" in diff_text
+
+
+def test_fix_respects_noqa_comments():
+    from linter.fixer import fix_source
+
+    code = (
+        "import os  # noqa: L003\n\n"
+        "def check(x):\n"
+        "    return x == None  # noqa: L008\n"
+    )
+    fixed, count = fix_source(code)
+    assert count == 0
+    assert fixed == code
+
+
+def test_cli_diff_does_not_modify_and_fix_updates_file(tmp_path: Path, capsys):
+    from linter.cli import main
+
+    target = tmp_path / "dirty.py"
+    original = "import os\n\ndef f(x):\n    return x == None\n"
+    target.write_text(original, encoding="utf-8")
+
+    # --diff previews without modifying the file
+    main([str(target), "--diff"])
+    captured = capsys.readouterr().out
+    assert "-import os" in captured
+    assert "+    return x is None" in captured
+    assert target.read_text(encoding="utf-8") == original
+
+    # --fix modifies the file in place and leaves zero diagnostics
+    exit_code = main([str(target), "--fix"])
+    assert exit_code == 0
+    assert target.read_text(encoding="utf-8") == "\ndef f(x):\n    return x is None\n"
