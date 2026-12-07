@@ -1,7 +1,5 @@
 # code-linter
 
-[![CI](https://github.com/m-pedro/code-linter/actions/workflows/ci.yml/badge.svg)](https://github.com/m-pedro/code-linter/actions/workflows/ci.yml)
-
 A lightweight, zero-dependency Python static code linter built on the Python standard library (`ast`, `tomllib`, `tokenize`, `difflib`). It scans Python files and directories for common bugs, code smells, and complexity issues, supports safe auto-fixing with diff previews, and returns standard CI exit codes (`0` clean, `1` issues found).
 
 ## Features
