@@ -99,3 +99,56 @@ def test_collect_python_files_respects_exclude(tmp_path: Path):
 
     found = _collect_python_files([str(tmp_path)], exclude={"generated"})
     assert found == [keep]
+
+
+def test_detects_cyclomatic_complexity():
+    code = """
+def branchy(a, b, c):
+    if a and b:
+        return 1
+    if c:
+        return 2
+    return 3
+"""
+    codes = [d.code for d in lint_source(code, max_complexity=3)]
+    assert "L006" in codes
+
+
+def test_detects_unreachable_code():
+    code = """
+def early(x):
+    return x + 1
+    y = x + 2
+    return y
+"""
+    codes = [d.code for d in lint_source(code)]
+    assert "L007" in codes
+
+
+def test_detects_singleton_comparison():
+    code = """
+def check(x):
+    if x == None:
+        return False
+    return x == True
+"""
+    codes = [d.code for d in lint_source(code)]
+    assert codes.count("L008") == 2
+
+
+def test_detects_duplicate_dict_keys():
+    code = """
+data = {"a": 1, "b": 2, "a": 3}
+"""
+    codes = [d.code for d in lint_source(code)]
+    assert "L009" in codes
+
+
+def test_detects_builtin_shadowing():
+    code = """
+def process(list):
+    id = 42
+    return (list, id)
+"""
+    codes = [d.code for d in lint_source(code)]
+    assert codes.count("L010") == 2

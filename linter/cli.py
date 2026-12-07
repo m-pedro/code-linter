@@ -28,32 +28,19 @@ def _collect_python_files(targets: List[str], exclude: Set[str]) -> List[Path]:
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lint Python files for common code smells.")
     parser.add_argument("paths", nargs="+", help="Python files or directories to lint.")
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=None,
-        help="Path to a pyproject.toml configuration file.",
-    )
-    parser.add_argument(
-        "--max-func-lines",
-        type=int,
-        default=None,
-        help="Override maximum allowed lines per function.",
-    )
-    parser.add_argument(
-        "--ignore",
-        type=str,
-        default=None,
-        help="Comma-separated rule codes to ignore (e.g. L001,L005).",
-    )
+    parser.add_argument("--config", type=Path, default=None, help="Path to a pyproject.toml file.")
+    parser.add_argument("--max-func-lines", type=int, default=None, help="Override max lines per function.")
+    parser.add_argument("--max-complexity", type=int, default=None, help="Override max cyclomatic complexity.")
+    parser.add_argument("--ignore", type=str, default=None, help="Comma-separated rule codes to ignore.")
     args = parser.parse_args(argv)
 
     config = load_config(args.config)
     if args.max_func_lines is not None:
         config.max_func_lines = args.max_func_lines
+    if args.max_complexity is not None:
+        config.max_complexity = args.max_complexity
     if args.ignore is not None:
-        cli_ignore = {c.strip().upper() for c in args.ignore.split(",") if c.strip()}
-        config.ignore |= cli_ignore
+        config.ignore |= {c.strip().upper() for c in args.ignore.split(",") if c.strip()}
 
     all_diags: List[Diagnostic] = []
     for file_path in _collect_python_files(args.paths, config.exclude):

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "code-linter"
-version = "0.2.0"
+version = "0.3.0"
 description = "A lightweight Python static code linter built on the standard library ast module."
 requires-python = ">=3.11"
 
@@ -17,5 +17,6 @@ pythonpath = ["."]
 
 [tool.code-linter]
 max-func-lines = 45
+max-complexity = 10
 ignore = []
 exclude = [".venv", "venv", ".git", "__pycache__", "build", "dist"]
